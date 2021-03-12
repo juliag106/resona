@@ -37,7 +37,7 @@ class FeatureConfig:
             raise ValueError("f_max 不能超过奈奎斯特频率")
 
     @classmethod
-    def for_domain(cls, domain: Domain | str, **overrides: Any) -> "FeatureConfig":
+    def for_domain(cls, domain: Domain | str, **overrides: Any) -> FeatureConfig:
         """按信号域取默认参数，再叠加用户覆盖项。"""
         params = preset_for(domain)
         params.update(overrides)
@@ -101,7 +101,7 @@ class ResonaConfig:
         return json.dumps(self.to_dict(), ensure_ascii=False, indent=indent)
 
     @classmethod
-    def from_dict(cls, data: dict[str, Any]) -> "ResonaConfig":
+    def from_dict(cls, data: dict[str, Any]) -> ResonaConfig:
         sub = {
             "feature": FeatureConfig,
             "mask": MaskConfig,
@@ -120,5 +120,5 @@ class ResonaConfig:
         return cls(**kwargs)
 
     @classmethod
-    def from_json(cls, text: str) -> "ResonaConfig":
+    def from_json(cls, text: str) -> ResonaConfig:
         return cls.from_dict(json.loads(text))
