@@ -49,3 +49,46 @@ def frame_signal(
     n_frames = 1 + (signal.shape[0] - frame_length) // hop_length
     idx = np.arange(frame_length)[None, :] + hop_length * np.arange(n_frames)[:, None]
     return signal[idx]
+
+
+def _analysis_window(win_length: int, n_fft: int) -> NDArray[np.float64]:
+    """得到长度为 ``n_fft`` 的分析窗；``win_length`` 更短时居中补零。"""
+    if win_length > n_fft:
+        raise ValueError("win_length 不能超过 n_fft")
+    window = hann_window(win_length)
+    if win_length == n_fft:
+        return window
+    pad = n_fft - win_length
+    left = pad // 2
+    return np.pad(window, (left, pad - left))
+
+
+def stft(
+    signal: NDArray[np.float64],
+    *,
+    n_fft: int,
+    hop_length: int,
+    win_length: int | None = None,
+    center: bool = True,
+) -> NDArray[np.complex128]:
+    """计算单通道信号的复数 STFT，返回形状 ``(n_freqs, n_frames)``。"""
+    win_length = win_length or n_fft
+    window = _analysis_window(win_length, n_fft)
+    frames = frame_signal(signal, n_fft, hop_length, center=center)
+    spec = np.fft.rfft(frames * window[None, :], n=n_fft, axis=1)
+    return spec.T
+
+
+def magnitude_spectrogram(
+    signal: NDArray[np.float64],
+    *,
+    n_fft: int,
+    hop_length: int,
+    win_length: int | None = None,
+    center: bool = True,
+    power: float = 1.0,
+) -> NDArray[np.float64]:
+    """幅度谱（``power=1``）或功率谱（``power=2``），形状 ``(n_freqs, n_frames)``。"""
+    spec = stft(signal, n_fft=n_fft, hop_length=hop_length, win_length=win_length, center=center)
+    mag = np.abs(spec)
+    return mag if power == 1.0 else mag**power
