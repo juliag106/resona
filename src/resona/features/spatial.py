@@ -1,0 +1,45 @@
+"""声场（多通道）空间线索。
+
+除了每个通道各自的谱能量，声场信号的价值在于通道之间的关系：能量差、相位差、
+以及有功声强的方向。这些量都在复数 STFT 上计算，是把声场信号纳入统一表示的关键。
+
+约定输入的多通道波形形状为 ``(n_channels, n_samples)``，函数内部按通道做 STFT。
+"""
+
+from __future__ import annotations
+
+import numpy as np
+from numpy.typing import NDArray
+
+from resona.config import FeatureConfig
+from resona.features.stft import stft
+
+
+def channel_stfts(
+    waveform: NDArray[np.float64], config: FeatureConfig
+) -> NDArray[np.complex128]:
+    """对多通道波形逐通道做 STFT，返回 ``(n_channels, n_freqs, n_frames)``。"""
+    waveform = np.asarray(waveform, dtype=np.float64)
+    if waveform.ndim != 2:
+        raise ValueError("期望形状 (n_channels, n_samples) 的多通道波形")
+    specs = [
+        stft(
+            ch,
+            n_fft=config.n_fft,
+            hop_length=config.hop_length,
+            win_length=config.win_length,
+            center=config.center,
+        )
+        for ch in waveform
+    ]
+    return np.stack(specs, axis=0)
+
+
+def interchannel_level_difference(
+    ref: NDArray[np.complex128],
+    other: NDArray[np.complex128],
+    *,
+    eps: float = 1e-8,
+) -> NDArray[np.float64]:
+    """通道间能量差 ILD（dB），形状与输入 STFT 相同 ``(n_freqs, n_frames)``。"""
+    return 20.0 * np.log10((np.abs(other) + eps) / (np.abs(ref) + eps))
