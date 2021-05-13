@@ -54,3 +54,18 @@ def interchannel_phase_difference(
     用互谱的相位而不是两个相位相减，避免相位缠绕带来的跳变。
     """
     return np.angle(other * np.conj(ref))
+
+
+def active_intensity(
+    pressure: NDArray[np.complex128],
+    gradients: NDArray[np.complex128],
+) -> NDArray[np.float64]:
+    """有功声强矢量。
+
+    对一阶 Ambisonics / B-format 而言，``pressure`` 是全指向 W 分量 ``(n_freqs, n_frames)``，
+    ``gradients`` 是速度类分量堆叠成的 ``(k, n_freqs, n_frames)``（如 X/Y/Z）。有功声强
+    正比于 ``Re(conj(W) * grad)``，其方向指向声源，是声场信号最有判别力的空间线索之一。
+    """
+    if gradients.ndim != 3:
+        raise ValueError("gradients 形状应为 (k, n_freqs, n_frames)")
+    return np.real(np.conj(pressure)[None, :, :] * gradients)
