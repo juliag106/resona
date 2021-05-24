@@ -69,3 +69,32 @@ def active_intensity(
     if gradients.ndim != 3:
         raise ValueError("gradients 形状应为 (k, n_freqs, n_frames)")
     return np.real(np.conj(pressure)[None, :, :] * gradients)
+
+
+def magnitude_squared_coherence(
+    ref: NDArray[np.complex128],
+    other: NDArray[np.complex128],
+    *,
+    time_avg: int = 5,
+    eps: float = 1e-10,
+) -> NDArray[np.float64]:
+    """幅度平方相干（MSC），取值 ``[0, 1]``，反映两通道的一致程度。
+
+    相干需要在时间上做平滑才有意义，这里用长度为 ``time_avg`` 的滑动平均近似期望。
+    扩散声场下 MSC 偏低，直达声主导时偏高，对区分混响 / 声源方向有帮助。
+    """
+    sxy = ref * np.conj(other)
+    sxx = np.abs(ref) ** 2
+    syy = np.abs(other) ** 2
+
+    kernel = np.ones(max(time_avg, 1)) / max(time_avg, 1)
+
+    def smooth(mat: NDArray[np.complex128]) -> NDArray[np.complex128]:
+        return np.apply_along_axis(
+            lambda row: np.convolve(row, kernel, mode="same"), axis=1, arr=mat
+        )
+
+    sxy_s = smooth(sxy)
+    sxx_s = np.real(smooth(sxx))
+    syy_s = np.real(smooth(syy))
+    return (np.abs(sxy_s) ** 2) / (sxx_s * syy_s + eps)
