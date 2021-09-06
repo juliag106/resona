@@ -1,0 +1,54 @@
+"""谱图数据增强（numpy）。
+
+主要服务于对比预训练：对同一段谱图施加两次随机增强得到两个视图。所有函数都作用在
+``(n_mels, n_frames)`` 或带通道维的谱图上，不改变形状。
+"""
+
+from __future__ import annotations
+
+import numpy as np
+from numpy.typing import NDArray
+
+
+def spec_augment(
+    spec: NDArray[np.float64],
+    *,
+    n_freq_masks: int = 1,
+    n_time_masks: int = 1,
+    freq_width: int = 8,
+    time_width: int = 16,
+    fill: float | None = None,
+    rng: np.random.Generator | None = None,
+) -> NDArray[np.float64]:
+    """SpecAugment：随机遮挡若干频带与时间段。
+
+    ``fill=None`` 时用谱图均值填充，避免引入与对数刻度不符的 0 值。
+    """
+    rng = rng or np.random.default_rng()
+    out = np.array(spec, dtype=np.float64, copy=True)
+    n_mels, n_frames = out.shape[-2], out.shape[-1]
+    value = out.mean() if fill is None else fill
+
+    for _ in range(n_freq_masks):
+        w = int(rng.integers(0, freq_width + 1))
+        if w > 0 and w < n_mels:
+            f0 = int(rng.integers(0, n_mels - w))
+            out[..., f0 : f0 + w, :] = value
+    for _ in range(n_time_masks):
+        w = int(rng.integers(0, time_width + 1))
+        if w > 0 and w < n_frames:
+            t0 = int(rng.integers(0, n_frames - w))
+            out[..., :, t0 : t0 + w] = value
+    return out
+
+
+def random_gain(
+    spec: NDArray[np.float64],
+    *,
+    max_db: float = 6.0,
+    rng: np.random.Generator | None = None,
+) -> NDArray[np.float64]:
+    """在对数域加一个随机偏置，等价于线性域的随机增益。"""
+    rng = rng or np.random.default_rng()
+    gain_db = rng.uniform(-max_db, max_db)
+    return spec + gain_db * np.log(10.0) / 20.0
