@@ -77,3 +77,38 @@ def time_shift(
         return np.array(spec, copy=True)
     shift = int(rng.integers(-max_shift, max_shift + 1))
     return np.roll(spec, shift, axis=-1)
+
+
+def log_mixup(
+    spec_a: NDArray[np.float64],
+    spec_b: NDArray[np.float64],
+    *,
+    alpha: float = 0.3,
+    rng: np.random.Generator | None = None,
+) -> NDArray[np.float64]:
+    """对数域 mixup。
+
+    在对数谱上直接线性插值相当于线性域的几何平均，虽非严格能量相加，但实现简单、
+    数值稳定，对表示学习足够用。混合系数从 ``Beta(alpha, alpha)`` 采样。
+    """
+    if spec_a.shape != spec_b.shape:
+        raise ValueError("两段谱图形状必须一致")
+    rng = rng or np.random.default_rng()
+    lam = float(rng.beta(alpha, alpha)) if alpha > 0 else 0.5
+    return lam * spec_a + (1.0 - lam) * spec_b
+
+
+def two_views(
+    spec: NDArray[np.float64],
+    *,
+    rng: np.random.Generator | None = None,
+) -> tuple[NDArray[np.float64], NDArray[np.float64]]:
+    """给对比学习生成两个弱增强视图。"""
+    rng = rng or np.random.default_rng()
+
+    def one(x: NDArray[np.float64]) -> NDArray[np.float64]:
+        x = spec_augment(x, rng=rng)
+        x = random_gain(x, rng=rng)
+        return time_shift(x, rng=rng)
+
+    return one(spec), one(spec)
