@@ -15,9 +15,7 @@ from resona.config import FeatureConfig
 from resona.features.stft import stft
 
 
-def channel_stfts(
-    waveform: NDArray[np.float64], config: FeatureConfig
-) -> NDArray[np.complex128]:
+def channel_stfts(waveform: NDArray[np.float64], config: FeatureConfig) -> NDArray[np.complex128]:
     """对多通道波形逐通道做 STFT，返回 ``(n_channels, n_freqs, n_frames)``。"""
     waveform = np.asarray(waveform, dtype=np.float64)
     if waveform.ndim != 2:
