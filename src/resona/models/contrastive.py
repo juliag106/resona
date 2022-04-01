@@ -6,12 +6,17 @@
 
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
 from resona.models._torch import require_torch
 from resona.models.encoder import AcousticTransformer
 from resona.models.heads import ProjectionHead
 
 torch = require_torch()
-nn = torch.nn
+if TYPE_CHECKING:
+    from torch import nn
+else:
+    nn = torch.nn
 
 
 class ContrastiveAcousticModel(nn.Module):
@@ -40,12 +45,12 @@ class ContrastiveAcousticModel(nn.Module):
         )
         self.head = ProjectionHead(embed_dim, embed_dim * 2, proj_dim)
 
-    def encode(self, x):  # type: ignore[no-untyped-def]
+    def encode(self, x):
         """得到片段级表示（对 token 序列做平均池化）。"""
         tokens = self.encoder(x)
         return tokens.mean(dim=1)
 
-    def forward(self, view_a, view_b):  # type: ignore[no-untyped-def]
+    def forward(self, view_a, view_b):
         z_a = self.head(self.encode(view_a))
         z_b = self.head(self.encode(view_b))
         return z_a, z_b

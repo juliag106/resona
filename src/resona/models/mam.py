@@ -6,12 +6,17 @@ MAE 风格：编码器只处理可见块，解码器接收编码结果与掩码�
 
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
 from resona.models._torch import require_torch
 from resona.models.blocks import TransformerBlock
 from resona.models.encoder import AcousticTransformer
 
 torch = require_torch()
-nn = torch.nn
+if TYPE_CHECKING:
+    from torch import nn
+else:
+    nn = torch.nn
 
 
 class MaskedAcousticModel(nn.Module):
@@ -52,7 +57,7 @@ class MaskedAcousticModel(nn.Module):
         self.decoder_pred = nn.Linear(decoder_dim, self.patch_dim)
         nn.init.normal_(self.mask_token, std=0.02)
 
-    def forward(self, x, keep_indices, restore_indices):  # type: ignore[no-untyped-def]
+    def forward(self, x, keep_indices, restore_indices):
         """``keep_indices`` 为可见块下标，``restore_indices`` 把序列还原回原始块顺序。"""
         latent = self.encoder(x, keep_indices=keep_indices)
         latent = self.decoder_embed(latent)

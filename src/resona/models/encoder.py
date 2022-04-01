@@ -6,13 +6,18 @@
 
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
 from resona.models._torch import require_torch
 from resona.models.blocks import TransformerBlock
 from resona.models.patch_embed import PatchEmbed
 from resona.models.positional import sincos_2d
 
 torch = require_torch()
-nn = torch.nn
+if TYPE_CHECKING:
+    from torch import nn
+else:
+    nn = torch.nn
 
 
 class AcousticTransformer(nn.Module):
@@ -49,12 +54,13 @@ class AcousticTransformer(nn.Module):
         self._max_freq = max_freq_patches
         self._max_time = max_time_patches
 
-    def _pos_for(self, n_freq: int, n_time: int):  # type: ignore[no-untyped-def]
+    def _pos_for(self, n_freq: int, n_time: int):
         if n_freq > self._max_freq or n_time > self._max_time:
             raise ValueError("输入块数超出位置编码表容量")
-        return self.pos_table[:n_freq, :n_time].reshape(n_freq * n_time, self.embed_dim)
+        table = self.get_buffer("pos_table")
+        return table[:n_freq, :n_time].reshape(n_freq * n_time, self.embed_dim)
 
-    def forward(self, x, *, keep_indices=None):  # type: ignore[no-untyped-def]
+    def forward(self, x, *, keep_indices=None):
         if x.dim() == 3:
             x = x.unsqueeze(1)
         n_freq, n_time = self.patch_embed.grid_size(x.shape[-2], x.shape[-1])

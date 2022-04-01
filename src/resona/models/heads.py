@@ -2,10 +2,15 @@
 
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
 from resona.models._torch import require_torch
 
 torch = require_torch()
-nn = torch.nn
+if TYPE_CHECKING:
+    from torch import nn
+else:
+    nn = torch.nn
 
 
 class ProjectionHead(nn.Module):
@@ -19,7 +24,7 @@ class ProjectionHead(nn.Module):
             nn.Linear(hidden_dim, out_dim),
         )
 
-    def forward(self, x):  # type: ignore[no-untyped-def]
+    def forward(self, x):
         return self.net(x)
 
 
@@ -30,5 +35,5 @@ class LinearProbe(nn.Module):
         super().__init__()
         self.fc = nn.Linear(in_dim, num_classes)
 
-    def forward(self, x):  # type: ignore[no-untyped-def]
+    def forward(self, x):
         return self.fc(x)

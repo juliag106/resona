@@ -6,10 +6,15 @@
 
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
 from resona.models._torch import require_torch
 
 torch = require_torch()
-nn = torch.nn
+if TYPE_CHECKING:
+    from torch import nn
+else:
+    nn = torch.nn
 
 
 class PatchEmbed(nn.Module):
@@ -35,7 +40,7 @@ class PatchEmbed(nn.Module):
     def grid_size(self, n_mels: int, n_frames: int) -> tuple[int, int]:
         return n_mels // self.patch_freq, n_frames // self.patch_time
 
-    def forward(self, x):  # type: ignore[no-untyped-def]
+    def forward(self, x):
         if x.dim() == 3:  # (B, n_mels, n_frames) -> 补上通道维
             x = x.unsqueeze(1)
         x = self.proj(x)  # (B, embed_dim, n_freq, n_time)
