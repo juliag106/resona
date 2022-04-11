@@ -24,8 +24,7 @@ def test_manifest_extra_fields_preserved(tmp_path):
 def test_manifest_skips_blank_lines(tmp_path):
     out = tmp_path / "blanks.jsonl"
     out.write_text(
-        '{"path": "a.wav", "sample_rate": 16000}\n\n'
-        '{"path": "b.wav", "sample_rate": 16000}\n',
+        '{"path": "a.wav", "sample_rate": 16000}\n\n{"path": "b.wav", "sample_rate": 16000}\n',
         encoding="utf-8",
     )
     assert len(list(read_manifest(out))) == 2
