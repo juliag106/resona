@@ -30,7 +30,9 @@ def save_checkpoint(
     torch.save(payload, str(path))
 
 
-def load_checkpoint(path: str | Path, model: Any, *, optimizer: Any | None = None) -> dict[str, Any]:
+def load_checkpoint(
+    path: str | Path, model: Any, *, optimizer: Any | None = None
+) -> dict[str, Any]:
     torch = require_torch()
     payload = torch.load(str(path), map_location="cpu")
     model.load_state_dict(payload["model"])

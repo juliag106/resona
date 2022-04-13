@@ -42,7 +42,7 @@ class SpectrogramDataset:
         *,
         domain: Domain | str = Domain.SPEECH,
         root: str | Path | None = None,
-    ) -> "SpectrogramDataset":
+    ) -> SpectrogramDataset:
         return cls(list(read_manifest(manifest_path)), config, domain=domain, root=root)
 
     def _resolve(self, path: str) -> Path:
