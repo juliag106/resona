@@ -95,4 +95,6 @@ def magnitude_squared_coherence(
     sxy_s = smooth(sxy)
     sxx_s = np.real(smooth(sxx))
     syy_s = np.real(smooth(syy))
-    return (np.abs(sxy_s) ** 2) / (sxx_s * syy_s + eps)
+    msc = (np.abs(sxy_s) ** 2) / (sxx_s * syy_s + eps)
+    # 静音 / 数值误差可能让结果略超出 [0, 1]，clip 回理论范围。
+    return np.clip(msc, 0.0, 1.0)
