@@ -42,7 +42,9 @@ def frame_signal(
         raise ValueError("frame_signal 只接受一维信号")
     if center:
         pad = frame_length // 2
-        signal = np.pad(signal, pad, mode="reflect")
+        # reflect 要求填充宽度小于信号长度；过短时退化为常数填充，避免报错。
+        mode = "reflect" if signal.shape[0] > pad else "constant"
+        signal = np.pad(signal, pad, mode=mode)
     if signal.shape[0] < frame_length:
         # 信号太短时补零，至少产出一帧。
         signal = np.pad(signal, (0, frame_length - signal.shape[0]))
