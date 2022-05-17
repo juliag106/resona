@@ -14,7 +14,7 @@ from __future__ import annotations
 from collections.abc import Iterable
 from typing import Any
 
-from resona.models._torch import require_torch
+from resona.models.backend import require_torch
 
 
 def make_mask_indices(

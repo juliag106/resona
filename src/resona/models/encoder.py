@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from resona.models._torch import require_torch
+from resona.models.backend import require_torch
 from resona.models.blocks import TransformerBlock
 from resona.models.patch_embed import PatchEmbed
 from resona.models.positional import sincos_2d
