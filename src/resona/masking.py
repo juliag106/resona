@@ -6,10 +6,15 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass
+from typing import TYPE_CHECKING
 
 import numpy as np
 from numpy.typing import NDArray
+
+if TYPE_CHECKING:
+    from resona.config import MaskConfig
 
 
 @dataclass(frozen=True)
@@ -70,9 +75,7 @@ class MaskResult:
         return self.grid.expand(self.patch_mask)
 
 
-def _random_mask(
-    grid: PatchGrid, ratio: float, rng: np.random.Generator
-) -> NDArray[np.bool_]:
+def _random_mask(grid: PatchGrid, ratio: float, rng: np.random.Generator) -> NDArray[np.bool_]:
     total = grid.n_patches
     n_mask = int(round(ratio * total))
     flat = np.zeros(total, dtype=bool)
@@ -119,9 +122,7 @@ def _axis_mask(
     return mask
 
 
-def _timefreq_mask(
-    grid: PatchGrid, ratio: float, rng: np.random.Generator
-) -> NDArray[np.bool_]:
+def _timefreq_mask(grid: PatchGrid, ratio: float, rng: np.random.Generator) -> NDArray[np.bool_]:
     """时间与频率方向各遮一部分再取并集（SpecAugment 风格）。"""
     half = 1.0 - (1.0 - ratio) ** 0.5  # 使并集比例约等于目标 ratio
     t = _axis_mask(grid, half, rng, axis=1)
@@ -129,11 +130,11 @@ def _timefreq_mask(
     return t | f
 
 
-def build_masker(config: "MaskConfig"):  # noqa: F821 - 运行时从 config 传入
+def build_masker(config: MaskConfig) -> Callable[[tuple[int, int]], MaskResult]:
     """根据 :class:`resona.config.MaskConfig` 返回一个 ``masker(shape) -> MaskResult``。"""
-    from resona.config import MaskConfig
+    from resona.config import MaskConfig as _MaskConfig
 
-    if not isinstance(config, MaskConfig):
+    if not isinstance(config, _MaskConfig):
         raise TypeError("build_masker 需要 MaskConfig")
 
     strategies = {
