@@ -43,3 +43,14 @@ def interchannel_level_difference(
 ) -> NDArray[np.float64]:
     """通道间能量差 ILD（dB），形状与输入 STFT 相同 ``(n_freqs, n_frames)``。"""
     return 20.0 * np.log10((np.abs(other) + eps) / (np.abs(ref) + eps))
+
+
+def interchannel_phase_difference(
+    ref: NDArray[np.complex128],
+    other: NDArray[np.complex128],
+) -> NDArray[np.float64]:
+    """通道间相位差 IPD（弧度，落在 ``[-pi, pi]``），形状 ``(n_freqs, n_frames)``。
+
+    用互谱的相位而不是两个相位相减，避免相位缠绕带来的跳变。
+    """
+    return np.angle(other * np.conj(ref))
