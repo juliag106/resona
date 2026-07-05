@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from resona.models._torch import torch_available
+from resona.models.backend import torch_available
 
 __all__ = [
     "AcousticTransformer",

@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from resona.models._torch import require_torch
+from resona.models.backend import require_torch
 from resona.models.encoder import AcousticTransformer
 from resona.models.heads import ProjectionHead
 from resona.models.pooling import mean_pool
