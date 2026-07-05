@@ -76,4 +76,3 @@ def masked_reconstruction_loss(
 
     diff = (prediction - target) ** 2
     return float(diff[mask].mean())
-
