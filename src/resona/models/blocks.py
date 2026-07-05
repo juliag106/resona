@@ -2,10 +2,15 @@
 
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
 from resona.models._torch import require_torch
 
 torch = require_torch()
-nn = torch.nn
+if TYPE_CHECKING:
+    from torch import nn
+else:
+    nn = torch.nn
 
 
 class Mlp(nn.Module):
@@ -16,7 +21,7 @@ class Mlp(nn.Module):
         self.fc2 = nn.Linear(hidden, dim)
         self.drop = nn.Dropout(dropout)
 
-    def forward(self, x):  # type: ignore[no-untyped-def]
+    def forward(self, x):
         return self.drop(self.fc2(self.drop(self.act(self.fc1(x)))))
 
 
@@ -36,7 +41,7 @@ class TransformerBlock(nn.Module):
         self.norm2 = nn.LayerNorm(dim)
         self.mlp = Mlp(dim, int(dim * mlp_ratio), dropout)
 
-    def forward(self, x):  # type: ignore[no-untyped-def]
+    def forward(self, x):
         h = self.norm1(x)
         attn_out, _ = self.attn(h, h, h, need_weights=False)
         x = x + attn_out
