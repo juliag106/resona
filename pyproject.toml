@@ -12,6 +12,9 @@ license = { text = "MIT" }
 authors = [{ name = "Lucy Liang" }]
 dependencies = ["numpy>=1.24"]
 
+[project.scripts]
+resona = "resona.cli:main"
+
 [project.optional-dependencies]
 torch = ["torch>=2.0"]
 dev = [
