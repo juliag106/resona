@@ -100,3 +100,56 @@ def _block_mask(
         mask[f0, cols] = True
         masked += int(newly.sum())
     return mask
+
+
+def _axis_mask(
+    grid: PatchGrid, ratio: float, rng: np.random.Generator, *, axis: int
+) -> NDArray[np.bool_]:
+    """整行（时间）或整列（频率）遮挡。``axis=1`` 遮时间列，``axis=0`` 遮频率行。"""
+    mask = np.zeros((grid.n_freq, grid.n_time), dtype=bool)
+    n = grid.n_time if axis == 1 else grid.n_freq
+    k = int(round(ratio * n))
+    if k <= 0:
+        return mask
+    idx = rng.choice(n, size=k, replace=False)
+    if axis == 1:
+        mask[:, idx] = True
+    else:
+        mask[idx, :] = True
+    return mask
+
+
+def _timefreq_mask(
+    grid: PatchGrid, ratio: float, rng: np.random.Generator
+) -> NDArray[np.bool_]:
+    """时间与频率方向各遮一部分再取并集（SpecAugment 风格）。"""
+    half = 1.0 - (1.0 - ratio) ** 0.5  # 使并集比例约等于目标 ratio
+    t = _axis_mask(grid, half, rng, axis=1)
+    f = _axis_mask(grid, half, rng, axis=0)
+    return t | f
+
+
+def build_masker(config: "MaskConfig"):  # noqa: F821 - 运行时从 config 传入
+    """根据 :class:`resona.config.MaskConfig` 返回一个 ``masker(shape) -> MaskResult``。"""
+    from resona.config import MaskConfig
+
+    if not isinstance(config, MaskConfig):
+        raise TypeError("build_masker 需要 MaskConfig")
+
+    strategies = {
+        "random": lambda g, rng: _random_mask(g, config.mask_ratio, rng),
+        "block": lambda g, rng: _block_mask(g, config.mask_ratio, rng, config.min_block),
+        "time": lambda g, rng: _axis_mask(g, config.mask_ratio, rng, axis=1),
+        "freq": lambda g, rng: _axis_mask(g, config.mask_ratio, rng, axis=0),
+        "timefreq": lambda g, rng: _timefreq_mask(g, config.mask_ratio, rng),
+    }
+    if config.strategy not in strategies:
+        raise ValueError(f"未知掩码策略 {config.strategy!r}")
+    make = strategies[config.strategy]
+
+    def masker(shape: tuple[int, int]) -> MaskResult:
+        grid = patch_grid(shape, config.patch_freq, config.patch_time)
+        rng = np.random.default_rng(config.seed)
+        return MaskResult(grid=grid, patch_mask=make(grid, rng))
+
+    return masker
