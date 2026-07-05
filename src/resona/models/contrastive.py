@@ -11,6 +11,7 @@ from typing import TYPE_CHECKING
 from resona.models._torch import require_torch
 from resona.models.encoder import AcousticTransformer
 from resona.models.heads import ProjectionHead
+from resona.models.pooling import mean_pool
 
 torch = require_torch()
 if TYPE_CHECKING:
@@ -48,7 +49,7 @@ class ContrastiveAcousticModel(nn.Module):
     def encode(self, x):
         """得到片段级表示（对 token 序列做平均池化）。"""
         tokens = self.encoder(x)
-        return tokens.mean(dim=1)
+        return mean_pool(tokens)
 
     def forward(self, view_a, view_b):
         z_a = self.head(self.encode(view_a))
