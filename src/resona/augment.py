@@ -52,3 +52,28 @@ def random_gain(
     rng = rng or np.random.default_rng()
     gain_db = rng.uniform(-max_db, max_db)
     return spec + gain_db * np.log(10.0) / 20.0
+
+
+def add_noise(
+    spec: NDArray[np.float64],
+    *,
+    std: float = 0.1,
+    rng: np.random.Generator | None = None,
+) -> NDArray[np.float64]:
+    """加性高斯噪声，模拟采集噪声，强度由 ``std`` 控制。"""
+    rng = rng or np.random.default_rng()
+    return spec + rng.normal(0.0, std, size=spec.shape)
+
+
+def time_shift(
+    spec: NDArray[np.float64],
+    *,
+    max_shift: int = 8,
+    rng: np.random.Generator | None = None,
+) -> NDArray[np.float64]:
+    """沿时间轴循环平移，保持时长不变。"""
+    rng = rng or np.random.default_rng()
+    if max_shift <= 0:
+        return np.array(spec, copy=True)
+    shift = int(rng.integers(-max_shift, max_shift + 1))
+    return np.roll(spec, shift, axis=-1)
