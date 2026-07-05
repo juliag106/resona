@@ -45,3 +45,35 @@ def info_nce(
         return float(-log_prob.mean())
 
     return 0.5 * (_ce(logits) + _ce(logits.T))
+
+
+def masked_reconstruction_loss(
+    prediction: NDArray[np.float64],
+    target: NDArray[np.float64],
+    mask: NDArray[np.bool_],
+    *,
+    norm_pix: bool = False,
+    eps: float = 1e-6,
+) -> float:
+    """只在被遮住位置上计算的 MSE 重建损失。
+
+    ``mask`` 为 True 的位置参与损失。``norm_pix=True`` 时按 MAE 的做法，对每个时频块
+    先做去均值 / 除标准差再算误差，能让重建更关注纹理而非绝对能量。
+    """
+    prediction = np.asarray(prediction, dtype=np.float64)
+    target = np.asarray(target, dtype=np.float64)
+    mask = np.asarray(mask, dtype=bool)
+    if not (prediction.shape == target.shape == mask.shape):
+        raise ValueError("prediction / target / mask 形状必须一致")
+    if mask.sum() == 0:
+        return 0.0
+
+    if norm_pix:
+        mean = target.mean()
+        std = target.std()
+        target = (target - mean) / (std + eps)
+        prediction = (prediction - mean) / (std + eps)
+
+    diff = (prediction - target) ** 2
+    return float(diff[mask].mean())
+
