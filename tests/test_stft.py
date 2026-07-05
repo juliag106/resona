@@ -41,6 +41,14 @@ def test_short_signal_produces_one_frame():
     assert spec.shape[1] >= 1
 
 
+def test_centered_short_signal_does_not_crash():
+    # 信号远短于窗长时，中心填充不能用 reflect，应退化为常数填充。
+    x = np.ones(5)
+    spec = stft(x, n_fft=512, hop_length=256, center=True)
+    assert spec.shape[0] == 512 // 2 + 1
+    assert np.all(np.isfinite(np.abs(spec)))
+
+
 def test_sine_peaks_at_expected_bin():
     sr, f0, n_fft = 16000, 1000.0, 1024
     t = np.arange(sr) / sr
