@@ -23,7 +23,7 @@ class Domain(str, Enum):
     FIELD = "field"
 
     @classmethod
-    def coerce(cls, value: "Domain | str") -> "Domain":
+    def coerce(cls, value: Domain | str) -> Domain:
         """把字符串或枚举统一成 :class:`Domain`。"""
         if isinstance(value, Domain):
             return value
@@ -66,6 +66,6 @@ DOMAIN_PRESETS: dict[Domain, dict[str, Any]] = {
 }
 
 
-def preset_for(domain: "Domain | str") -> dict[str, Any]:
+def preset_for(domain: Domain | str) -> dict[str, Any]:
     """返回某个域的前端默认参数副本。"""
     return dict(DOMAIN_PRESETS[Domain.coerce(domain)])
