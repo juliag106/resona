@@ -7,9 +7,10 @@
 from __future__ import annotations
 
 import json
-from dataclasses import asdict, dataclass, field
+from collections.abc import Iterable, Iterator
+from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Iterable, Iterator
+from typing import Any
 
 
 @dataclass
@@ -24,13 +25,20 @@ class ManifestEntry:
     extra: dict[str, Any] = field(default_factory=dict)
 
     def to_json(self) -> str:
-        data = asdict(self)
-        if not data["extra"]:
-            data.pop("extra")
+        data: dict[str, Any] = {
+            "path": self.path,
+            "sample_rate": self.sample_rate,
+            "num_channels": self.num_channels,
+        }
+        if self.duration is not None:
+            data["duration"] = self.duration
+        if self.label is not None:
+            data["label"] = self.label
+        data.update(self.extra)  # 额外字段直接内联到顶层
         return json.dumps(data, ensure_ascii=False)
 
     @classmethod
-    def from_dict(cls, data: dict[str, Any]) -> "ManifestEntry":
+    def from_dict(cls, data: dict[str, Any]) -> ManifestEntry:
         known = {"path", "sample_rate", "num_channels", "duration", "label"}
         extra = {k: v for k, v in data.items() if k not in known}
         return cls(
